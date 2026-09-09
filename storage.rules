@@ -1,0 +1,14 @@
+rules_version = '2';
+
+/*
+  As imagens das folhas sao servidas por URL de download com token, geradas
+  pela API no momento do upload. Nenhum cliente lista, escreve ou apaga
+  objetos diretamente.
+*/
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

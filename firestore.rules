@@ -1,0 +1,16 @@
+rules_version = '2';
+
+/*
+  Nenhum cliente fala com o Firestore direto. Todo acesso passa pela API,
+  que usa o Admin SDK (e ignora estas regras) depois de validar o token de
+  sessao e o cargo. Como a autenticacao e propria (bcrypt + JWT) e nao o
+  Firebase Auth, nao existe request.auth aqui para inspecionar — negar tudo
+  e a postura correta.
+*/
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

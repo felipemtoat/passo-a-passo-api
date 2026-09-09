@@ -1,0 +1,19 @@
+packages:
+  - "."
+
+# Estas duas versoes foram publicadas poucas horas antes de um deploy real e
+# ficaram presas na politica de "minimum release age" do supply-chain do
+# Cloud Build. Nenhuma das duas e dependencia direta do projeto: chegam via
+# winston, usado pelo firebase-tools (devDependency, so a CLI local usa).
+# Fixadas na versao anterior, ja fora da janela de quarentena. Pode remover
+# depois que 1.6.1 / 2.0.9 envelhecerem o suficiente, se quiser voltar a
+# seguir o range solto.
+overrides:
+  "@colors/colors": "1.6.0"
+  "@dabh/diagnostics": "2.0.8"
+
+# pnpm 10 bloqueia por padrao o script de instalacao de qualquer dependencia
+# nao aprovada aqui. Sem isso o deploy falha com ERR_PNPM_IGNORED_BUILDS.
+onlyBuiltDependencies:
+  - "@firebase/util"
+  - protobufjs
