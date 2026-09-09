@@ -20,6 +20,23 @@ function extensionFor(contentType: string): string {
 }
 
 /**
+ * Host que serve a URL de download. O Admin SDK grava o arquivo no lugar
+ * certo sozinho (emulador ou nuvem, de acordo com STORAGE_EMULATOR_HOST),
+ * mas a URL de download e montada a mao aqui — sem checar essa mesma
+ * variavel, toda imagem local apontaria para o Storage de producao, onde o
+ * arquivo nao existe.
+ *
+ * A variavel aceita as duas formas ("127.0.0.1:9199" ou
+ * "http://127.0.0.1:9199", que e o formato usado no README) — daí o teste
+ * antes de prefixar o esquema.
+ */
+export function downloadHost(): string {
+  const emulatorHost = process.env.STORAGE_EMULATOR_HOST
+  if (!emulatorHost) return "https://firebasestorage.googleapis.com"
+  return /^https?:\/\//.test(emulatorHost) ? emulatorHost : `http://${emulatorHost}`
+}
+
+/**
  * Grava o arquivo e devolve uma URL de download do Firebase Storage.
  *
  * Por que nao `makePublic()`: buckets criados hoje vem com acesso uniforme no
@@ -48,7 +65,7 @@ export async function storeImage(input: {
     },
   })
 
-  const url = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(
+  const url = `${downloadHost()}/v0/b/${bucket.name}/o/${encodeURIComponent(
     path,
   )}?alt=media&token=${token}`
 

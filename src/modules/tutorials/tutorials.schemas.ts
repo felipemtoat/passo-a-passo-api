@@ -2,6 +2,7 @@ import type { Timestamp } from "firebase-admin/firestore"
 import { z } from "zod"
 import { AREA_IDS } from "../../lib/areas"
 import { toIso } from "../../lib/dates"
+import { downloadHost } from "../uploads/storage"
 
 export interface SheetDoc {
   id: string
@@ -63,6 +64,11 @@ export function toTutorialDto(id: string, doc: TutorialDoc): TutorialDto {
  * A imagem tem que ter vindo do nosso proprio Storage. Sem isso, o painel
  * poderia gravar uma URL qualquer e o catalogo publico passaria a carregar
  * imagem de terceiro.
+ *
+ * Com o emulador, o Admin SDK grava o arquivo em STORAGE_EMULATOR_HOST, e a
+ * URL de download (ver downloadHost em modules/uploads/storage.ts) vem de
+ * la, nao do Storage de producao — sem aceitar esse host aqui, nenhum
+ * upload local passaria na validacao.
  */
 const storageUrlSchema = z
   .string()
@@ -71,7 +77,8 @@ const storageUrlSchema = z
   .refine(
     (value) =>
       value.startsWith("https://firebasestorage.googleapis.com/") ||
-      value.startsWith("https://storage.googleapis.com/"),
+      value.startsWith("https://storage.googleapis.com/") ||
+      (Boolean(process.env.STORAGE_EMULATOR_HOST) && value.startsWith(`${downloadHost()}/`)),
     "A imagem precisa ter sido enviada pelo próprio painel.",
   )
 
