@@ -1,0 +1,56 @@
+name: Publicar API
+
+on:
+  push:
+    branches: [main]
+  # Permite publicar a mao pela aba Actions, sem precisar de um commit.
+  workflow_dispatch:
+
+# Dois pushes seguidos nao publicam em paralelo: o Cloud Functions recusa
+# atualizacoes concorrentes na mesma funcao. O segundo espera o primeiro.
+concurrency:
+  group: publicar-api
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      # Necessario para Workload Identity Federation. Inofensivo com chave.
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Barreira antes de publicar: erro de tipo nao chega em producao.
+      - name: Checar tipos
+        run: pnpm run typecheck
+
+      - name: Autenticar no Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      # O --project e explicito porque .firebaserc esta no .gitignore.
+      # A configuracao nao secreta vem de .env.passo-a-passo-9b5b9, e o
+      # JWT_SECRET do Secret Manager, amarrado na funcao em src/index.ts.
+      - name: Publicar funcao
+        run: pnpm exec firebase deploy --only functions --project passo-a-passo-9b5b9 --non-interactive
+
+      - name: Conferir se a API responde
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors \
+            https://southamerica-east1-passo-a-passo-9b5b9.cloudfunctions.net/api/health
