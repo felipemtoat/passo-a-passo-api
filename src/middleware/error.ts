@@ -1,6 +1,5 @@
 import type { NextFunction, Request, Response } from "express"
 import { logger } from "firebase-functions"
-import { MulterError } from "multer"
 import { ZodError } from "zod"
 import { HttpError } from "../lib/http-error"
 import { toFieldErrors } from "../lib/validate"
@@ -47,18 +46,18 @@ export function errorHandler(
     return
   }
 
-  if (error instanceof MulterError) {
-    const message =
-      error.code === "LIMIT_FILE_SIZE"
-        ? "Alguma imagem passou de 8 MB."
-        : error.code === "LIMIT_FILE_COUNT"
-          ? "Você enviou imagens demais de uma vez."
-          : "Não conseguimos receber os arquivos enviados."
-    res.status(400).json({ error: { code: "upload_error", message, fields: {} } })
-    return
-  }
-
-  logger.error("Erro não tratado", { path: req.path, error })
+  /*
+    `message` e `stack` de um Error nao sao enumeraveis, entao passar o erro
+    inteiro para o logger gravava so "{}" — foi o que escondeu a causa de um
+    500 na rota de upload. Extrair na mao e o que faz o log servir para algo.
+  */
+  logger.error("Erro não tratado", {
+    path: req.path,
+    method: req.method,
+    name: error instanceof Error ? error.name : typeof error,
+    message: error instanceof Error ? error.message : String(error),
+    stack: error instanceof Error ? error.stack : undefined,
+  })
   res.status(500).json({
     error: {
       code: "internal_error",

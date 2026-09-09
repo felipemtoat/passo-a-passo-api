@@ -33,7 +33,8 @@ export function createApp() {
   )
 
   // Limite baixo de propósito: nenhuma rota JSON recebe imagem. As imagens
-  // entram por multipart em /admin/uploads, com limite proprio do multer.
+  // entram por multipart em /admin/uploads, que tem limite proprio e nao
+  // passa por aqui (este parser so olha application/json).
   app.use(express.json({ limit: "256kb" }))
 
   app.get("/health", (_req, res) => {
